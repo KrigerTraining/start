@@ -199,6 +199,11 @@ header nav{display:flex;gap:26px}header nav a{font-size:16px;font-weight:500;tex
 @media (min-width:900px) and (max-width:1123px){.hero{width:min(100%,410px)}.hero h1{font-size:50px}.pic{left:470px;width:calc(100vw - 470px - 56px)}header nav{gap:18px}}
 @media (min-width:1080px) and (max-width:1123px){.pic{width:calc(100vw - 544px)}}
 .plot text.m{font-size:15px}.plot .ink{stroke:var(--ink);stroke-width:2.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+/* Cookie question. Only shown on the live site. Both answers look the same. */
+footer a[hidden]{display:none}
+.cookie{position:fixed;left:16px;right:16px;bottom:16px;z-index:60;max-width:760px;margin:0 auto;background:var(--ink);color:#fff;padding:18px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;box-shadow:0 10px 34px rgba(0,0,0,.28)}
+.cookie[hidden]{display:none}.cookie p{flex:1 1 300px;max-width:none;margin:0;font-size:15.5px;line-height:1.45}.cookie .cb{display:flex;flex-wrap:wrap;gap:10px}
+.cookie button{font:600 15.5px Barlow,Arial,sans-serif;padding:11px 18px;min-height:44px;border-radius:3px;border:0;cursor:pointer;background:#fff;color:var(--ink)}.cookie button:hover{background:#e6e8eb}.cookie button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 </style>
 </head>
 <body>
@@ -504,7 +509,13 @@ header nav{display:flex;gap:26px}header nav a{font-size:16px;font-weight:500;tex
   <div class="act"><a class="btn" data-t="end" href="https://app.fitr.training/p/Kriger" target="_blank" rel="noopener">Try 7 days for free</a><span>Do you have a question first? <a href="https://www.instagram.com/kriger_training/" target="_blank" rel="noopener">Send us a message</a></span></div>
 </div></main>
 
-<footer><div><a href="https://openprep.krigertraining.com/" target="_blank" rel="noopener">For members</a><a href="https://www.instagram.com/kriger_training/">Instagram</a><span>Photos from the World Fitness Project by Raw Creation</span><span>© Kriger Training</span></div></footer>
+<footer><div><a href="https://openprep.krigertraining.com/" target="_blank" rel="noopener">For members</a><a href="https://www.instagram.com/kriger_training/">Instagram</a><span>Photos from the World Fitness Project by Raw Creation</span><span>© Kriger Training</span><a href="#cookie" id="cookie-open" hidden>Cookie settings</a></div></footer>
+
+<div class="cookie" id="cookie" role="region" aria-label="Cookies" hidden>
+  <p id="cookie-text"></p>
+  <div class="cb"><button type="button" data-c="yes">Yes, that is fine</button><button type="button" data-c="no">No thanks</button></div>
+</div>
+
 <script>
 {
   // the lines about the start follow the calendar, so the page is right before, during and after the block
@@ -533,5 +544,66 @@ header nav{display:flex;gap:26px}header nav a{font-size:16px;font-weight:500;tex
 }
 </script>
 <script src="js/thread.js"></script>
+<script>
+// Tracking. Nothing here runs outside krigertraining.com, and nothing loads before the visitor has said yes.
+// Same solution as on hyrox.krigertraining.com. With a GTM id, Google Tag Manager is loaded and the pixels are expected to live there.
+const TRACK = { meta: '725018442742497', reddit: '', gtm: '', ask: true };
+(() => {
+  const trial = [...document.querySelectorAll('a[href*="fitr.training"]')];
+  const qs = new URLSearchParams(location.search);
+  // Tags on the address follow the visitor to the trial page, so a sign-up can be traced back to the ad.
+  const carry = keys => trial.forEach(a => {
+    try { const u = new URL(a.href); keys.forEach(k => { if (qs.has(k) && !u.searchParams.has(k)) u.searchParams.set(k, qs.get(k)); }); a.href = u.href; } catch (e) {}
+  });
+  carry([...qs.keys()].filter(k => k.startsWith('utm_')));
+
+  const live = /(^|\.)krigertraining\.com$/.test(location.hostname);
+  const who = [TRACK.gtm ? 'Google Tag Manager' : '', !TRACK.gtm && TRACK.meta ? 'Meta' : '', !TRACK.gtm && TRACK.reddit ? 'Reddit' : ''].filter(Boolean);
+  if (!live || !who.length) return;
+
+  let on = false;
+  const start = () => {
+    if (on) return; on = true;
+    carry(['fbclid', 'rdt_cid']);
+    if (TRACK.gtm) {
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+      const g = document.createElement('script'); g.async = true; g.src = 'https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(TRACK.gtm); document.head.appendChild(g);
+      return;
+    }
+    if (TRACK.meta) {
+      !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+      window.fbq('init', TRACK.meta); window.fbq('track', 'PageView');
+    }
+    if (TRACK.reddit) {
+      !function(w,d){if(!w.rdt){var p=w.rdt=function(){p.sendEvent?p.sendEvent.apply(p,arguments):p.callQueue.push(arguments)};p.callQueue=[];var t=d.createElement('script');t.src='https://www.redditstatic.com/ads/pixel.js';t.async=!0;var s=d.getElementsByTagName('script')[0];s.parentNode.insertBefore(t,s)}}(window,document);
+      window.rdt('init', TRACK.reddit); window.rdt('track', 'PageVisit');
+    }
+  };
+  // A click on a trial button counts as a Lead, the same way as on the main Kriger landing page.
+  trial.forEach(a => a.addEventListener('click', () => {
+    if (!on) return;
+    if (window.dataLayer) window.dataLayer.push({ event: 'trial_click' });
+    if (typeof window.fbq === 'function') window.fbq('track', 'Lead');
+    if (typeof window.rdt === 'function') window.rdt('track', 'Lead');
+  }));
+
+  if (!TRACK.ask) { start(); return; }
+  const KEY = 'kriger-cookies';
+  const read = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
+  const save = v => { try { localStorage.setItem(KEY, v); } catch (e) {} };
+  const box = document.getElementById('cookie'), open = document.getElementById('cookie-open');
+  document.getElementById('cookie-text').textContent = 'We would like to use cookies from ' + who.join(' and ') + ' to see which of our ads bring people here. Is that OK with you?';
+  box.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    const yes = b.dataset.c === 'yes';
+    save(yes ? 'yes' : 'no'); box.hidden = true;
+    if (yes) start(); else if (on) location.reload();
+  }));
+  open.hidden = false;
+  open.addEventListener('click', e => { e.preventDefault(); box.hidden = false; box.querySelector('button').focus(); });
+  const choice = read();
+  if (choice === 'yes') start(); else if (choice !== 'no') box.hidden = false;
+})();
+</script>
 </body>
 </html>
